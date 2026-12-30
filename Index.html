@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drone Trainer — Viola Practice</title>
+<style>
+:root {
+  --bg:#0a0a0f; --panel:#151522; --panel2:#1e1e33;
+  --accent:#ff6b4a; --accent2:#a78bfa; --accent3:#10b981;
+  --text:#f0f0f5; --text-dim:#8888a0; --border:#2a2a45;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 800px at 30% -20%,#1a1030 0%,#0a0a0f 60%);
+  color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  min-height:100vh;padding:24px;
+}
+.container{max-width:1300px;margin:0 auto}
+header{text-align:center;margin-bottom:28px}
+h1{
+  font-size:2.2em;
+  background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:6px;
+}
+.subtitle{color:var(--text-dim);font-size:0.92em}
+.panel{
+  background:linear-gradient(180deg,var(--panel) 0%,#0f0f1a 100%);
+  border:1px solid var(--border);border-radius:16px;padding:22px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);margin-bottom:18px;
+}
+.panel h2{
+  font-size:1.05em;color:var(--accent);margin-bottom:18px;
+  padding-bottom:12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;letter-spacing:0.3px;
+}
+.transport-panel{display:flex;flex-direction:column;gap:12px}
+.btn{
+  padding:12px 16px;background:var(--panel2);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);cursor:pointer;font-size:0.9em;
+  font-family:inherit;font-weight:500;transition:all 0.2s;
+}
+.btn:hover{background:var(--border);border-color:var(--accent2)}
+.btn.play{
+  background:linear-gradient(135deg,var(--accent),#e64a19);border:none;
+  color:#fff;font-size:1.2em;font-weight:700;padding:20px;
+  box-shadow:0 8px 24px rgba(255,107,74,0.35);letter-spacing:0.5px;
+}
+.btn.play:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.play.stop{background:linear-gradient(135deg,#444,#222);box-shadow:0 4px 14px rgba(0,0,0,0.5)}
+.status{
+  text-align:center;padding:12px 16px;background:var(--panel2);
+  border-radius:10px;font-size:0.85em;color:var(--text-dim);
+  border:1px solid var(--border);transition:all 0.3s;
+}
+.status.playing{color:var(--accent3);border-color:var(--accent3);background:rgba(16,185,129,0.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+.control{margin-bottom:16px}
+.control:last-child{margin-bottom:0}
+.control label{
+  display:block;font-size:0.78em;color:var(--text-dim);margin-bottom:6px;
+  letter-spacing:0.3px;text-transform:uppercase;font-weight:600;
+}
+select,input[type="number"]{
+  width:100%;padding:10px 12px;background:var(--panel2);
+  border:1px solid var(--border);border-radius:8px;color:var(--text);
+  font-size:0.92em;font-family:inherit;cursor:pointer;
+}
+select:focus,input:focus{
+  outline:none;border-color:var(--accent2);
+  box-shadow:0 0 0 3px rgba(167,139,250,0.15);
+}
+input[type="range"]{
+  width:100%;-webkit-appearance:none;appearance:none;
+  height:6px;background:var(--panel2);border-radius:4px;outline:none;cursor:pointer;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:20px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:50%;cursor:pointer;border:2px solid #fff2;
+  box-shadow:0 0 10px rgba(255,107,74,0.5);
+}
+input[type="range"]::-moz-range-thumb{
+  width:18px;height:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:50%;cursor:pointer;border:2px solid #fff2;
+}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-value{
+  min-width:48px;text-align:right;font-size:0.85em;color:var(--accent3);
+  font-variant-numeric:tabular-nums;font-weight:600;
+}
+.instrument-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;
+}
+.instrument-btn{
+  padding:14px 8px;
+  background:linear-gradient(180deg,var(--panel2) 0%,#161628 100%);
+  border:1.5px solid var(--border);border-radius:10px;color:var(--text);
+  cursor:pointer;font-family:inherit;font-size:0.82em;font-weight:600;
+  text-align:center;transition:all 0.2s;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.instrument-btn .icon{font-size:1.5em;line-height:1}
+.instrument-btn:hover{
+  border-color:var(--accent2);transform:translateY(-2px);
+  box-shadow:0 6px 18px rgba(167,139,250,0.2);
+}
+.instrument-btn.active{
+  border-color:var(--accent);
+  background:linear-gradient(180deg,rgba(255,107,74,0.15) 0%,rgba(255,107,74,0.05) 100%);
+  color:var(--accent);box-shadow:0 0 20px rgba(255,107,74,0.25);
+}
+.instrument-btn .desc{font-size:0.68em;color:var(--text-dim);font-weight:400}
+.instrument-btn.active .desc{color:var(--accent);opacity:0.8}
+.tuning-presets{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));
+  gap:6px;margin-top:10px;
+}
+.preset-btn{
+  padding:8px 4px;background:var(--panel2);border:1px solid var(--border);
+  border-radius:6px;color:var(--text-dim);cursor:pointer;font-size:0.78em;
+  font-family:inherit;font-weight:600;transition:all 0.15s;
+}
+.preset-btn:hover{border-color:var(--accent3);color:var(--accent3)}
+.preset-btn.active{border-color:var(--accent3);color:var(--accent3);background:rgba(16,185,129,0.12)}
+.viola-strings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.string-btn{
+  padding:14px 4px;background:linear-gradient(180deg,var(--panel2) 0%,#161628 100%);
+  border:1px solid var(--border);border-radius:8px;color:var(--text);
+  cursor:pointer;font-weight:700;text-align:center;font-family:inherit;
+  font-size:1.05em;transition:all 0.2s;
+}
+.string-btn:hover{
+  border-color:var(--accent);transform:translateY(-2px);
+  box-shadow:0 4px 12px rgba(255,107,74,0.25);
+}
+.string-btn:active{transform:scale(0.95)}
+.string-btn small{
+  display:block;font-size:0.65em;color:var(--text-dim);
+  font-weight:400;margin-top:2px;
+}
+.note-buttons{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));
+  gap:8px;margin-top:10px;
+}
+.note-btn{
+  padding:12px 6px;background:linear-gradient(180deg,var(--panel2) 0%,#161628 100%);
+  border:1px solid var(--border);border-radius:8px;color:var(--text);
+  cursor:pointer;font-weight:700;font-size:0.85em;transition:all 0.15s;font-family:inherit;
+}
+.note-btn:hover{
+  background:linear-gradient(180deg,var(--accent2),#7c6ce0);
+  border-color:var(--accent2);color:#fff;transform:translateY(-2px);
+}
+.note-btn:active{transform:scale(0.95)}
+.note-btn small{display:block;opacity:0.65;font-weight:400;font-size:0.8em;margin-top:2px}
+.info-note{font-size:0.78em;color:var(--text-dim);margin-top:10px;line-height:1.6}
+.kbd-hint{text-align:center;margin-top:24px;color:var(--text-dim);font-size:0.8em}
+.kbd-hint kbd{
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:4px;padding:3px 8px;font-family:monospace;
+  color:var(--accent3);font-size:0.9em;
+}
+@media(max-width:640px){
+  body{padding:14px}
+  h1{font-size:1.6em}
+  .grid{grid-template-columns:1fr}
+  .panel{padding:16px}
+  .instrument-grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎻 Drone Trainer</h1>
+    <div class="subtitle">Viola — Scale, Chord & Tuning Practice</div>
+  </header>
+
+  <div class="panel transport-panel">
+    <button id="startBtn" class="btn play">▶ Start Drone</button>
+    <div id="status" class="status">Inactive — click Start to begin</div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>🎵 Instrument</h2>
+      <div id="instrumentGrid" class="instrument-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>🎼 Scale & Chord</h2>
+      <div class="row">
+        <div class="control">
+          <label>Root Note</label>
+          <select id="rootNote">
+            <option value="0">C</option><option value="1">C# / Db</option>
+            <option value="2">D</option><option value="3">D# / Eb</option>
+            <option value="4">E</option><option value="5">F</option>
+            <option value="6">F# / Gb</option><option value="7">G</option>
+            <option value="8">G# / Ab</option><option value="9" selected>A</option>
+            <option value="10">A# / Bb</option><option value="11">B</option>
+          </select>
+        </div>
+        <div class="control">
+          <label>Octave</label>
+          <select id="octave">
+            <option value="2">2</option><option value="3" selected>3</option>
+            <option value="4">4</option><option value="5">5</option>
+          </select>
+        </div>
+      </div>
+      <div class="control">
+        <label>Scale</label>
+        <select id="scaleType">
+          <option value="major">Major</option>
+          <option value="minor">Natural Minor</option>
+          <option value="harmonic">Harmonic Minor</option>
+          <option value="melodic">Melodic Minor</option>
+          <option value="dorian">Dorian</option>
+          <option value="phrygian">Phrygian</option>
+          <option value="lydian">Lydian</option>
+          <option value="mixolydian">Mixolydian</option>
+          <option value="locrian">Locrian</option>
+          <option value="pentatonic_major">Pentatonic Major</option>
+          <option value="pentatonic_minor">Pentatonic Minor</option>
+          <option value="blues">Blues</option>
+          <option value="wholentone">Whole Tone</option>
+          <option value="chromatic">Chromatic</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>Chord</label>
+        <select id="chordType">
+          <option value="none">None (use scale triad)</option>
+          <option value="major">Major</option>
+          <option value="minor">Minor</option>
+          <option value="dim">Diminished</option>
+          <option value="aug">Augmented</option>
+          <option value="sus2">Sus2</option>
+          <option value="sus4">Sus4</option>
+          <option value="maj7">Major 7</option>
+          <option value="min7">Minor 7</option>
+          <option value="dom7">Dominant 7</option>
+          <option value="dim7">Diminished 7</option>
+          <option value="power5">Power 5</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>Drone Mode</label>
+        <select id="droneMode">
+          <option value="root">Root only</option>
+          <option value="fifth" selected>Root + Fifth</option>
+          <option value="chord">Full Chord</option>
+          <option value="scale">Full Scale</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>Notes (click to preview)</label>
+        <div id="scaleNotes" class="note-buttons"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🎻 Tuning & Reference</h2>
+      <div class="control">
+        <label>Reference A4 (Hz)</label>
+        <div class="slider-row">
+          <input type="number" id="tuning" min="380" max="480" step="0.1" value="440" style="flex:1">
+          <span class="slider-value">Hz</span>
+        </div>
+        <div class="tuning-presets">
+          <button class="preset-btn" data-hz="415">415</button>
+          <button class="preset-btn" data-hz="430">430</button>
+          <button class="preset-btn" data-hz="432">432</button>
+          <button class="preset-btn active" data-hz="440">440</button>
+          <button class="preset-btn" data-hz="442">442</button>
+          <button class="preset-btn" data-hz="444">444</button>
+          <button class="preset-btn" data-hz="466">466</button>
+        </div>
+        <div class="info-note">415 = Baroque · 440 = Standard · 442/444 = European orchestras</div>
+      </div>
+      <div class="control">
+        <label>Viola Strings (click to play)</label>
+        <div class="viola-strings">
+          <button class="string-btn" data-string="C">C<small>C3</small></button>
+          <button class="string-btn" data-string="G">G<small>G3</small></button>
+          <button class="string-btn" data-string="D">D<small>D4</small></button>
+          <button class="string-btn" data-string="A">A<small>A4</small></button>
+        </div>
+        <div class="info-note">Reference pitches for tuning your viola</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🎛️ Tone</h2>
+      <div class="control">
+        <label>Master Volume</label>
+        <div class="slider-row">
+          <input type="range" id="masterVol" min="0" max="100" value="70">
+          <span class="slider-value" id="masterVolVal">70</span>
+        </div>
+      </div>
+      <div class="control">
+        <label>Reverb (Space)</label>
+        <div class="slider-row">
+          <input type="range" id="reverbAmt" min="0" max="100" value="20">
+          <span class="slider-value" id="reverbAmtVal">20</span>
+        </div>
+      </div>
+      <div class="control">
+        <label>Vibrato (Expressiveness)</label>
+        <div class="slider-row">
+          <input type="range" id="vibratoAmt" min="0" max="100" value="0">
+          <span class="slider-value" id="vibratoAmtVal">0</span>
+        </div>
+      </div>
+      <div class="control">
+        <label>Tremolo (Bowing)</label>
+        <div class="slider-row">
+          <input type="range" id="tremoloAmt" min="0" max="100" value="0">
+          <span class="slider-value" id="tremoloAmtVal">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kbd-hint">Press <kbd>Space</kbd> to toggle drone</div>
+</div>
+
+<script>
+// ============ MUSIC DATA ============
+const SCALES = {
+  major:[0,2,4,5,7,9,11], minor:[0,2,3,5,7,8,10],
+  harmonic:[0,2,3,5,7,8,11], melodic:[0,2,3,5,7,9,11],
+  dorian:[0,2,3,5,7,9,10], phrygian:[0,1,3,5,7,8,10],
+  lydian:[0,2,4,6,7,9,11], mixolydian:[0,2,4,5,7,9,10],
+  locrian:[0,1,3,5,6,8,10],
+  pentatonic_major:[0,2,4,7,9], pentatonic_minor:[0,3,5,7,10],
+  blues:[0,3,5,6,7,10], wholentone:[0,2,4,6,8,10],
+  chromatic:[0,1,2,3,4,5,6,7,8,9,10,11]
+};
+const CHORDS = {
+  major:[0,4,7], minor:[0,3,7], dim:[0,3,6], aug:[0,4,8],
+  sus2:[0,2,7], sus4:[0,5,7], maj7:[0,4,7,11], min7:[0,3,7,10],
+  dom7:[0,4,7,10], dim7:[0,3,6,9], power5:[0,7]
+};
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const VIOLA_STRINGS = { C:48, G:55, D:62, A:69 };
+
+// ============ INSTRUMENTS (cleaner, fewer oscillators) ============
+const INSTRUMENTS = {
+  viola: {
+    label:'Viola', icon:'🎻', desc:'Solo',
+    oscillators:[
+      { type:'sawtooth', ratio:1, gain:0.7 },
+      { type:'sine', ratio:0.5, gain:0.15 }
+    ],
+    filter:{ type:'lowpass', freq:2600, Q:0.7 },
+    attack:0.15, decay:0.2, sustain:0.85, release:0.6, reverbSend:0.3
+  },
+  strings: {
+    label:'Strings', icon:'🎼', desc:'Ensemble',
+    oscillators:[
+      { type:'sawtooth', ratio:1, gain:0.5, detune:-4 },
+      { type:'sawtooth', ratio:1, gain:0.5, detune:4 }
+    ],
+    filter:{ type:'lowpass', freq:2400, Q:0.6 },
+    attack:0.3, decay:0.2, sustain:0.88, release:0.8, reverbSend:0.35
+  },
+  organ: {
+    label:'Organ', icon:'🎹', desc:'Additive',
+    oscillators:[
+      { type:'sine', ratio:1, gain:0.5 },
+      { type:'sine', ratio:2, gain:0.3 },
+      { type:'sine', ratio:3, gain:0.15 },
+      { type:'sine', ratio:4, gain:0.08 }
+    ],
+    attack:0.02, decay:0.05, sustain:1.0, release:0.15, reverbSend:0.25
+  },
+  piano: {
+    label:'Piano', icon:'🎹', desc:'FM Synth',
+    fm:{ ratio:1, index:1.0, indexDecay:0.4 },
+    oscillators:[
+      { type:'sine', ratio:1, gain:0.7 },
+      { type:'sine', ratio:2, gain:0.15 }
+    ],
+    attack:0.002, decay:0.5, sustain:0.5, release:0.8, reverbSend:0.3
+  },
+  epiano: {
+    label:'E.Piano', icon:'🎹', desc:'FM Rhodes',
+    fm:{ ratio:2, index:1.2, indexDecay:0.6 },
+    oscillators:[
+      { type:'sine', ratio:1, gain:0.7 },
+      { type:'sine', ratio:2, gain:0.1 }
+    ],
+    attack:0.005, decay:0.6, sustain:0.45, release:0.9, reverbSend:0.25
+  },
+  flute: {
+    label:'Flute', icon:'🪈', desc:'Pure',
+    oscillators:[
+      { type:'sine', ratio:1, gain:0.7 },
+      { type:'sine', ratio:2, gain:0.15 }
+    ],
+    filter:{ type:'lowpass', freq:4000, Q:0.7 },
+    attack:0.08, decay:0.1, sustain:0.92, release:0.3, reverbSend:0.3
+  },
+  choir: {
+    label:'Choir', icon:'🎤', desc:'Vocal pad',
+    oscillators:[
+      { type:'triangle', ratio:1, gain:0.5, detune:-5 },
+      { type:'triangle', ratio:1, gain:0.5, detune:5 }
+    ],
+    filter:{ type:'bandpass', freq:1000, Q:1.0 },
+    attack:0.4, decay:0.3, sustain:0.92, release:0.9, reverbSend:0.4
+  },
+  harp: {
+    label:'Harp', icon:'🎵', desc:'Plucked',
+    oscillators:[
+      { type:'triangle', ratio:1, gain:0.6 },
+      { type:'sine', ratio:2, gain:0.2, decay:1.2 },
+      { type:'sine', ratio:3, gain:0.1, decay:0.8 }
+    ],
+    attack:0.003, decay:0.5, sustain:0.25, release:1.2, reverbSend:0.35
+  },
+  brass: {
+    label:'Brass', icon:'🎺', desc:'Bold',
+    oscillators:[
+      { type:'sawtooth', ratio:1, gain:0.6, detune:-3 },
+      { type:'sawtooth', ratio:1, gain:0.4, detune:3 }
+    ],
+    filter:{ type:'lowpass', freq:2200, Q:1.0, envAmount:2500, envDecay:0.3 },
+    attack:0.08, decay:0.2, sustain:0.88, release:0.4, reverbSend:0.25
+  },
+  cello: {
+    label:'Cello', icon:'🎻', desc:'Deep',
+    oscillators:[
+      { type:'sawtooth', ratio:1, gain:0.55, detune:-3 },
+      { type:'sawtooth', ratio:1, gain:0.55, detune:3 }
+    ],
+    filter:{ type:'lowpass', freq:1600, Q:0.6 },
+    attack:0.2, decay:0.2, sustain:0.88, release:0.7, reverbSend:0.35
+  },
+  pad: {
+    label:'Warm Pad', icon:'☁️', desc:'Ambient',
+    oscillators:[
+      { type:'triangle', ratio:1, gain:0.5, detune:-6 },
+      { type:'triangle', ratio:1, gain:0.5, detune:6 }
+    ],
+    filter:{ type:'lowpass', freq:1400, Q:0.5 },
+    attack:0.8, decay:0.4, sustain:0.9, release:1.4, reverbSend:0.4
+  },
+  bass: {
+    label:'Bass', icon:'🔊', desc:'Low end',
+    oscillators:[
+      { type:'sine', ratio:1, gain:0.7 },
+      { type:'triangle', ratio:1, gain:0.3 }
+    ],
+    filter:{ type:'lowpass', freq:900, Q:0.8 },
+    attack:0.01, decay:0.2, sustain:0.9, release:0.4, reverbSend:0.2
+  }
+};
+
+// ============ CLEAN SYNTH ENGINE (NO NOISE) ============
+class SynthEngine {
+  constructor() {
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)({
+      latencyHint: 'playback'
+    });
+    this.voices = [];
+    this.buildChain();
+  }
+
+  buildChain() {
+    const ctx = this.ctx;
+
+    // Master gain
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = 0.7;
+
+    // Master lowpass — cuts harsh highs, eliminates aliasing artifacts
+    this.masterLPF = ctx.createBiquadFilter();
+    this.masterLPF.type = 'lowpass';
+    this.masterLPF.frequency.value = 8000;
+    this.masterLPF.Q.value = 0.5;
+
+    // Soft clipper (tanh) — transparent limiter, no compressor artifacts
+    this.softClip = ctx.createWaveShaper();
+    const curve = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) {
+      const x = (i * 2) / 2048 - 1;
+      curve[i] = Math.tanh(x * 1.5) / Math.tanh(1.5);
+    }
+    this.softClip.curve = curve;
+
+    // Master chain: masterGain → masterLPF → softClip → destination
+    this.masterGain.connect(this.masterLPF);
+    this.masterLPF.connect(this.softClip);
+    this.softClip.connect(ctx.destination);
+
+    // Clean algorithmic reverb (comb filters — NO noise IR)
+    this.reverb = this.makeCleanReverb();
+    this.reverbGain = ctx.createGain();
+    this.reverbGain.gain.value = 0.25;
+    this.reverb.output.connect(this.reverbGain);
+    this.reverbGain.connect(this.masterGain);
+
+    // Vibrato LFO (modulates detune in cents)
+    this.vibratoLFO = ctx.createOscillator();
+    this.vibratoLFO.frequency.value = 5.3;
+    this.vibratoGain = ctx.createGain();
+    this.vibratoGain.gain.value = 0;
+    this.vibratoLFO.connect(this.vibratoGain);
+    this.vibratoLFO.start();
+
+    // Tremolo LFO (modulates gain)
+    this.tremoloLFO = ctx.createOscillator();
+    this.tremoloLFO.frequency.value = 5.8;
+    this.tremoloGain = ctx.createGain();
+    this.tremoloGain.gain.value = 0;
+    this.tremoloLFO.connect(this.tremoloGain);
+    this.tremoloLFO.start();
+  }
+
+  // Clean reverb: 3 parallel comb filters with damping (Schroeder-style)
+  // No noise IR — deterministic, artifact-free
+  makeCleanReverb() {
+    const ctx = this.ctx;
+    const input = ctx.createGain();
+    const output = ctx.createGain();
+    output.gain.value = 0.15;
+
+    const configs = [
+      { delay: 0.0431, fb: 0.75, damp: 3200 },
+      { delay: 0.0571, fb: 0.73, damp: 3000 },
+      { delay: 0.0711, fb: 0.76, damp: 2800 }
+    ];
+
+    configs.forEach(c => {
+      const delay = ctx.createDelay(0.5);
+      delay.delayTime.value = c.delay;
+
+      const feedback = ctx.createGain();
+      feedback.gain.value = c.fb;
+
+      const damp = ctx.createBiquadFilter();
+      damp.type = 'lowpass';
+      damp.frequency.value = c.damp;
+      damp.Q.value = 0.3;
+
+      input.connect(delay);
+      delay.connect(damp);
+      damp.connect(feedback);
+      feedback.connect(delay);
+      damp.connect(output);
+    });
+
+    return { input, output };
+  }
+
+  async resume() {
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
+  }
+
+  midiToFreq(midi, a4) {
+    return a4 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  createVoice(freq, instrument, baseGain, detuneCents = 0) {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const cfg = INSTRUMENTS[instrument];
+    const engine = this;
+
+    const sumBus = ctx.createGain();
+    sumBus.gain.value = 1;
+
+    const oscillators = [];
+    const aux = [];
+    const detuneParams = [];
+
+    cfg.oscillators.forEach((oscCfg, idx) => {
+      const o = ctx.createOscillator();
+      o.type = oscCfg.type;
+      o.frequency.value = freq * oscCfg.ratio;
+
+      const totalDetune = detuneCents + (oscCfg.detune || 0);
+      if (totalDetune) o.detune.value = totalDetune;
+
+      // FM modulation (only first oscillator)
+      if (idx === 0 && cfg.fm) {
+        const mod = ctx.createOscillator();
+        mod.type = 'sine';
+        mod.frequency.value = freq * cfg.fm.ratio;
+
+        const modGain = ctx.createGain();
+        // Cap FM deviation to avoid harsh overtones
+        const peakDev = Math.min(freq * cfg.fm.ratio * cfg.fm.index, 3000);
+        const endDev = Math.max(peakDev * 0.02, 1);
+
+        modGain.gain.setValueAtTime(peakDev, now);
+        modGain.gain.exponentialRampToValueAtTime(endDev, now + cfg.fm.indexDecay);
+
+        mod.connect(modGain);
+        modGain.connect(o.frequency);
+        mod.start(now);
+
+        oscillators.push(mod);
+        aux.push(modGain);
+      }
+
+      const g = ctx.createGain();
+      g.gain.value = oscCfg.gain;
+
+      // Per-oscillator decay (for harp-like plucks)
+      if (oscCfg.decay) {
+        g.gain.setValueAtTime(oscCfg.gain, now);
+        g.gain.exponentialRampToValueAtTime(
+          Math.max(oscCfg.gain * 0.01, 0.0001),
+          now + oscCfg.decay
+        );
+      }
+
+      o.connect(g);
+      g.connect(sumBus);
+      o.start(now);
+
+      // Vibrato modulates detune (in cents) — expressive, not pitch-shift
+      this.vibratoGain.connect(o.detune);
+      detuneParams.push(o.detune);
+
+      oscillators.push(o);
+      aux.push(g);
+    });
+
+    // Instrument filter stage
+    let currentNode = sumBus;
+    if (cfg.filter) {
+      const f = ctx.createBiquadFilter();
+      f.type = cfg.filter.type;
+      const cutoff = Math.max(cfg.filter.freq, freq * 1.2);
+      f.frequency.value = cutoff;
+      f.Q.value = cfg.filter.Q || 0.7;
+
+      if (cfg.filter.envAmount && cfg.filter.envDecay) {
+        const startFreq = Math.min(cutoff * 3, 12000);
+        f.frequency.setValueAtTime(startFreq, now);
+        f.frequency.exponentialRampToValueAtTime(cutoff, now + cfg.filter.envDecay);
+      }
+
+      currentNode.connect(f);
+      currentNode = f;
+    }
+
+    // ADSR amplitude envelope
+    const envGain = ctx.createGain();
+    envGain.gain.value = 0;
+    currentNode.connect(envGain);
+
+    const attack = cfg.attack ?? 0.05;
+    const decay = cfg.decay ?? 0.1;
+    const sustain = cfg.sustain ?? 0.7;
+    const release = cfg.release ?? 0.3;
+
+    envGain.gain.setValueAtTime(0, now);
+    envGain.gain.linearRampToValueAtTime(baseGain, now + attack);
+    if (decay > 0) {
+      envGain.gain.linearRampToValueAtTime(baseGain * sustain, now + attack + decay);
+    }
+
+    // Tremolo stage
+    const tremGain = ctx.createGain();
+    tremGain.gain.value = 1;
+    this.tremoloGain.connect(tremGain.gain);
+    envGain.connect(tremGain);
+
+    // Output to master
+    tremGain.connect(this.masterGain);
+
+    // Reverb send
+    if (cfg.reverbSend) {
+      const send = ctx.createGain();
+      send.gain.value = cfg.reverbSend;
+      tremGain.connect(send);
+      send.connect(this.reverb.input);
+      aux.push(send);
+    }
+
+    return {
+      stop: () => {
+        const t = ctx.currentTime;
+        try {
+          envGain.gain.cancelScheduledValues(t);
+          const currentVal = Math.max(envGain.gain.value, 0.0001);
+          envGain.gain.setValueAtTime(currentVal, t);
+          envGain.gain.linearRampToValueAtTime(0, t + release);
+        } catch(e) {}
+
+        setTimeout(() => {
+          detuneParams.forEach(param => {
+            try { engine.vibratoGain.disconnect(param); } catch(e) {}
+          });
+          oscillators.forEach(o => {
+            try { o.stop(); } catch(e) {}
+            try { o.disconnect(); } catch(e) {}
+          });
+          aux.forEach(a => { try { a.disconnect(); } catch(e) {} });
+          try { sumBus.disconnect(); } catch(e) {}
+          try { envGain.disconnect(); } catch(e) {}
+          try { tremGain.disconnect(); } catch(e) {}
+        }, (release + 0.25) * 1000);
+      }
+    };
+  }
+
+  stopAll() {
+    this.voices.forEach(v => v.stop());
+    this.voices = [];
+  }
+
+  setMaster(v)  { this.masterGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  setReverb(v)  { this.reverbGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  setVibrato(v) { this.vibratoGain.gain.setTargetAtTime(v * 25, this.ctx.currentTime, 0.05); }
+  setTremolo(v) { this.tremoloGain.gain.setTargetAtTime(v * 0.35, this.ctx.currentTime, 0.05); }
+}
+
+// ============ APP STATE ============
+const engine = new SynthEngine();
+let playing = false;
+let selectedInstrument = 'viola';
+
+function getParams() {
+  return {
+    root: parseInt(document.getElementById('rootNote').value),
+    octave: parseInt(document.getElementById('octave').value),
+    scale: document.getElementById('scaleType').value,
+    chord: document.getElementById('chordType').value,
+    droneMode: document.getElementById('droneMode').value,
+    tuning: parseFloat(document.getElementById('tuning').value) || 440
+  };
+}
+
+function buildNoteList() {
+  const p = getParams();
+  const rootMidi = 12 * (p.octave + 1) + p.root;
+  let notes = [];
+
+  if (p.droneMode === 'root') {
+    notes = [rootMidi];
+  } else if (p.droneMode === 'fifth') {
+    notes = [rootMidi, rootMidi + 7];
+  } else if (p.droneMode === 'chord') {
+    if (p.chord === 'none') {
+      const third = SCALES[p.scale][2];
+      notes = [rootMidi, rootMidi + third, rootMidi + 7];
+    } else {
+      notes = CHORDS[p.chord].map(i => rootMidi + i);
+    }
+  } else if (p.droneMode === 'scale') {
+    notes = SCALES[p.scale].map(i => rootMidi + i);
+  }
+
+  return { notes, rootMidi, tuning: p.tuning };
+}
+
+async function startDrone() {
+  await engine.resume();
+  engine.stopAll();
+
+  const p = getParams();
+  const { notes, tuning } = buildNoteList();
+  const N = notes.length;
+  if (N === 0) return;
+
+  const baseGain = 0.6 / Math.max(N, 1);
+
+  notes.forEach((midi, idx) => {
+    const freq = engine.midiToFreq(midi, tuning);
+    let mult = 1;
+    if (p.droneMode === 'scale')      mult = idx === 0 ? 1.0 : 0.6;
+    else if (p.droneMode === 'chord') mult = idx === 0 ? 1.0 : 0.75;
+    else if (p.droneMode === 'fifth') mult = idx === 0 ? 1.0 : 0.75;
+
+    const voice = engine.createVoice(freq, selectedInstrument, baseGain * mult, 0);
+    engine.voices.push(voice);
+  });
+
+  playing = true;
+  const btn = document.getElementById('startBtn');
+  btn.textContent = '⏹ Stop Drone';
+  btn.classList.add('stop');
+
+  const rootName = NOTE_NAMES[p.root];
+  const modeLabel = { root:'Root', fifth:'Root+Fifth', chord:'Chord', scale:'Scale' }[p.droneMode];
+  const statusEl = document.getElementById('status');
+  statusEl.textContent = `Playing: ${rootName}${p.octave} · ${modeLabel} · ${INSTRUMENTS[selectedInstrument].label} · A4=${tuning}Hz`;
+  statusEl.classList.add('playing');
+}
+
+function stopDrone() {
+  engine.stopAll();
+  playing = false;
+  const btn = document.getElementById('startBtn');
+  btn.textContent = '▶ Start Drone';
+  btn.classList.remove('stop');
+  const statusEl = document.getElementById('status');
+  statusEl.textContent = 'Inactive — click Start to begin';
+  statusEl.classList.remove('playing');
+}
+
+async function previewNote(midi, tuning, duration = 1.8) {
+  await engine.resume();
+  const freq = engine.midiToFreq(midi, tuning);
+  const voice = engine.createVoice(freq, selectedInstrument, 0.3, 0);
+  engine.voices.push(voice);
+  setTimeout(() => {
+    const i = engine.voices.indexOf(voice);
+    if (i >= 0) {
+      engine.voices.splice(i, 1);
+      voice.stop();
+    }
+  }, duration * 1000);
+}
+
+// ============ UI ============
+function renderInstruments() {
+  const grid = document.getElementById('instrumentGrid');
+  grid.innerHTML = '';
+  Object.entries(INSTRUMENTS).forEach(([key, inst]) => {
+    const btn = document.createElement('button');
+    btn.className = 'instrument-btn' + (key === selectedInstrument ? ' active' : '');
+    btn.innerHTML = `<span class="icon">${inst.icon}</span><span>${inst.label}</span><span class="desc">${inst.desc}</span>`;
+    btn.addEventListener('click', () => {
+      selectedInstrument = key;
+      renderInstruments();
+      if (playing) startDrone();
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function renderScaleNotes() {
+  const { notes, tuning } = buildNoteList();
+  const container = document.getElementById('scaleNotes');
+  container.innerHTML = '';
+  notes.forEach(midi => {
+    const noteName = NOTE_NAMES[midi % 12];
+    const octave = Math.floor(midi / 12) - 1;
+    const btn = document.createElement('button');
+    btn.className = 'note-btn';
+    btn.innerHTML = `${noteName}<small>${octave}</small>`;
+    btn.onclick = () => previewNote(midi, tuning);
+    container.appendChild(btn);
+  });
+}
+
+// ============ EVENTS ============
+document.getElementById('startBtn').addEventListener('click', () => {
+  if (playing) stopDrone();
+  else startDrone();
+});
+
+['rootNote','octave','scaleType','chordType','droneMode','tuning'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    renderScaleNotes();
+    if (playing) startDrone();
+  });
+});
+
+const sliders = {
+  masterVol:  v => engine.setMaster(v / 100),
+  reverbAmt:  v => engine.setReverb(v / 100),
+  vibratoAmt: v => engine.setVibrato(v / 100),
+  tremoloAmt: v => engine.setTremolo(v / 100)
+};
+Object.keys(sliders).forEach(id => {
+  const el = document.getElementById(id);
+  const valEl = document.getElementById(id + 'Val');
+  const update = () => {
+    const v = parseFloat(el.value);
+    valEl.textContent = v;
+    sliders[id](v);
+  };
+  el.addEventListener('input', update);
+  update();
+});
+
+document.querySelectorAll('.string-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const midi = VIOLA_STRINGS[btn.dataset.string];
+    const tuning = parseFloat(document.getElementById('tuning').value) || 440;
+    previewNote(midi, tuning, 2.6);
+  });
+});
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const hz = parseFloat(btn.dataset.hz);
+    document.getElementById('tuning').value = hz;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderScaleNotes();
+    if (playing) startDrone();
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+    e.preventDefault();
+    if (playing) stopDrone();
+    else startDrone();
+  }
+});
+
+renderInstruments();
+renderScaleNotes();
+</script>
+</body>
+</html>
